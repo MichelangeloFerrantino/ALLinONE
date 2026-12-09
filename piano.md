@@ -109,42 +109,18 @@ Ogni record utilizza un identificativo univoco (`id`) e i campi temporali `updat
 1. **`workout_templates`** *(Schede di allenamento)*
    - `id`
    - `name`
-   - `notes`
-   - `created_at`
-   - `updated_at`
-   - `deleted_at`
-   - `exercises`: lista ordinata di `{ exercise_id, target_sets, target_reps_min, target_reps_max, rest_sec }`
+   - `exercises`: lista ordinata di copie di exercise_logs (ma con l'aggiunta di numero di ordine, nuemro serie e recupero)`{ id_execise,exercise_name, weight, n_order, set, res}`
 
 2. **`workout_sessions`** *(Sessioni svolte nei giorni dell'anno)*
    - `id`
    - `date` (`"YYYY-MM-DD"`)
-   - `template_id` *(opzionale)*
-   - `title`
-   - `notes`
-   - `updated_at`
-   - `deleted_at`
+   - `workout_templates`: copia di uno specivico workout_templates in un determinato momento `{id_template, name_template, exercises}`
 
-3. **`exercise_logs`** *(Esercizi svolti in una sessione)*
+3. **`exercise_logs`** *(Esercizi con peso salvato)*
    - `id`
-   - `session_id`
    - `exercise_name`
-   - `order_index`
-   - `notes`
-   - `updated_at`
-   - `deleted_at`
-
-4. **`set_entries`** *(Singole serie)*
-   - `id`
-   - `exercise_log_id`
-   - `set_number`
-   - `weight_kg`
-   - `reps`
-   - `rpe` *(opzionale)*
-   - `completed` (`true` / `false`)
-   - `updated_at`
-   - `deleted_at`
-
-5. **`body_measurements`** *(Peso e composizione corporea da bilancia Redmi o inserimento manuale)*
+   - `weight`
+4. **`body_measurements`** *(Peso e composizione corporea da bilancia Redmi o inserimento manuale)*
    - `id`
    - `measured_at` *(timestamp ISO)*
    - `date` (`"YYYY-MM-DD"`)
@@ -169,6 +145,11 @@ Ogni record utilizza un identificativo univoco (`id`) e i campi temporali `updat
 1. Creare l'albero delle directory (`wasm-core/`, `src/`, `public/`) e inizializzare `package.json` e `.gitignore`.
 2. Definire in `src/db/schema.js` gli store/tabelle (`workout_templates`, `workout_sessions`, `exercise_logs`, `set_entries`, `body_measurements`), gli indici (incluso `date` su `workout_sessions` e `body_measurements`) e la versione dello schema.
 3. Implementare in `src/db/db.js` le operazioni CRUD offline con gestione automatica di `id`, `updated_at` e soft-delete (`deleted_at`).
+   - `get_workout_session`
+   - `create_workout_session`
+   - `delite_workout_session`
+   - `update_workout_session`
+   - ... per tutte e 4 le tabelle
 4. Implementare in `src/db/backup.js` export e import completo in JSON (e predisposizione SQLite).
 
 ### Fase 2 — Core Rust & WebAssembly (`wasm-core/`)
