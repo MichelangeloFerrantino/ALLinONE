@@ -95,12 +95,12 @@ Il database SQLite (`allinone.sqlite`) contiene attualmente 4 tabelle principali
 1. **`workout_templates`** *(Schede di allenamento)*
    - `id` (`TEXT PRIMARY KEY`)
    - `name` (`TEXT NOT NULL`)
-   - `exercises` (`TEXT` JSON): lista ordinata di esercizi `{ id_execise, exercise_name, weight, n_order, set, res }`
+   - `exercises` (`TEXT` JSON): lista ordinata di esercizi `{ id_execise, exercise_name, weight, n_order, set, reps, res }`
 
 2. **`workout_sessions`** *(Sessioni svolte nei giorni dell'anno)*
    - `id` (`TEXT PRIMARY KEY`)
    - `date` (`TEXT NOT NULL`, formato `"YYYY-MM-DD"`)
-   - `workout_templates` (`TEXT` JSON): snapshot della scheda eseguita `{ id_template, name_template, exercises }`
+   - `workout_templates` (`TEXT` JSON): snapshot della scheda eseguita `{ id_template, name_template, exercises }` (dove ogni esercizio ha `{ id_execise, exercise_name, weight, n_order, set, reps, res }`)
 
 3. **`exercise_logs`** *(Rubrica esercizi con peso di riferimento salvato)*
    - `id` (`TEXT PRIMARY KEY`)
@@ -150,19 +150,15 @@ Il database SQLite (`allinone.sqlite`) contiene attualmente 4 tabelle principali
 ### Fase 2 — Logica di Dominio Palestra in JS (`src/modules/gym/gymCalc.js`)
 
 Tutte funzioni pure (ricevono oggetti/numeri e restituiscono risultati, senza accesso a DB o DOM):
-1. `estimateOneRepMax(weight, reps)` → stima il massimale (es. formula Epley/Brzycki) gestendo il caso `reps <= 1` o valori nulli.
-2. `calculateExerciseVolume(exercise)` → calcola il volume dell'esercizio (`weight * set * reps`, gestendo il formato adottato negli esercizi).
-3. `calculateSessionVolume(session)` → somma i volumi di tutti gli esercizi di una `workout_session`.
-4. `compareSessions(currentSession, previousSession)` → confronta esercizio per esercizio (peso, serie, volume) e restituisce i delta (`+2.5 kg`, `=`, ecc.) rispetto alla seduta precedente.
-5. `buildSessionFromTemplate(template, date)` → crea l'oggetto pronto per `create_workout_session` copiando lo snapshot della scheda nella data indicata.
-6. `getYearlyWorkoutStats(sessions, year)` → calcola il riepilogo annuale (totale allenamenti, giorni attivi, volume totale, esercizi più frequenti).
+1. `calculateSessionVolume(session)` → somma i volumi di tutti gli esercizi di una `workout_session`.
+2. suggest_next_weight(history, target_sets, target_reps, step=2.5): Valuta le ultime sessioni (nell'esempio, 3 settimane a 3x10 @ 10 kg completate) e restituisce il carico consigliato (es. 12,5 kg)
 
 ---
 
 ### Fase 3 — Shell Applicativa, Router e Componenti UI (`public/`, `src/ui/`, `src/main.js`)
 
 1. **`public/index.html` & `public/styles.css`**
-   - Struttura HTML base con barra di navigazione principale (`Palestra`, `Agenda`, `Backup`, e in futuro `Bilancia`) e contenitore principale dell'app.
+   - Struttura HTML base con barra di navigazione principale (`Palestra`, `Agenda`, `Backup`, e `Bilancia`) e contenitore principale dell'app. (dove in basso ho le icone per scegliere che cosa fare se palestra agenda o backup cond elle emoji che lo esprimono)
    - Stili responsive per calendario annuale, card delle schede, form esercizi e modali.
 2. **`src/ui/router.js`**
    - `registerRoute(path, renderFn)` → associa un percorso/tab a una funzione di rendering.
@@ -180,6 +176,12 @@ Tutte funzioni pure (ricevono oggetti/numeri e restituiscono risultati, senza ac
 ---
 
 ### Fase 4 — Interfaccia Modulo Palestra (`src/modules/gym/gymView.js`)
+voglio che abbia al supo intenro + possibili schermate:
+- la pagina inizilae che ha:
+   - calendario con colorati i giorni in cui mi sono alleanto e se ci clicco comapre l'allenamtno che ho fatto (nome allenamnto , e per ogni eservciaio nome e peso massimo)
+   - la possibilità di sceglieere un allenamntoi e di iniziarlo 
+- pagina allemnto dove ho la possibilità prima di scegliere un allemnto  o crearne uno nuovo (passo a una schemata dove scelgo esercizii peso inicziale riposo e reps e sempre la possibilità di aggiugere un esercizio inserendo nome peso iniziale )e quando lo scelgo passo alla scehrmata allamento che non è accessibili in altor moddo dove posso :
+   - per ogni esercizio che ho nella scheda aggiungere peso togliere peso aggiungere reps o togliere reps tutto questo viene constantemten salvato in moodo tale che se poi torno alla schemata home e poi ritorno li c'è ancora tutto 
 
 Tutte le schermate operative della palestra collegate a `gymStore.js`, `gymCalc.js` e `backup.js`:
 1. `renderGymHome(container)` → vista principale palestra con accesso rapido a: allenamento di oggi, calendario annuale, schede, rubrica esercizi e backup.
@@ -188,23 +190,17 @@ Tutte le schermate operative della palestra collegate a `gymStore.js`, `gymCalc.
 4. `renderAnnualCalendar(container, year)` → visualizzazione annuale dei giorni allenati tramite `renderCalendarGrid`, con riepilogo da `getYearlyWorkoutStats` e click sul giorno.
 5. `renderDaySessionEditor(container, date)` → schermata del singolo giorno:
    - Scelta di una scheda da avviare (`buildSessionFromTemplate`) oppure modifica di una seduta già salvata.
-   - Aggiornamento rapido di pesi/serie/recupero con salvataggio su `workout_sessions` (e opzione per aggiornare il peso di riferimento in `exercise_logs`).
+   - Aggiornamento rapido di pesi/serie/ripetizioni/recupero con salvataggio su `workout_sessions` (e opzione per aggiornare il peso di riferimento in `exercise_logs`).
    - Visualizzazione inline dei delta rispetto all'ultima seduta (`compareSessions`).
 6. `renderBackupPanel(container)` → pulsanti UI per esportare/importare JSON (`exportJsonToFile`, `importJsonFromFile` con scelta `replace` o `merge`) e backup SQLite (`exportSqliteBackup`, `importSqliteBackup`).
-
+casi d'uso: 
+- poter creare un allemnrto,farlo (spostarsi tra le schede senza perdere le cose inserite), salvarlo (e quindi i pesi e le ripetizioni possono essere salvati se quando si salva l'allemanto si clicca si al voler salvare i pesi come standard per il prossimo allemanto) e vederlo nel calendario 
+- eliminare allemanti, schede ,e sercizzi 
+- poter reare allemnti, schede, esercizzi
 ---
 
-### Fase 5 — Espansione Suite: Modulo Agenda (`src/modules/agenda/`) & Sync Home Server
-
-1. **Modulo Agenda (`src/modules/agenda/agendaStore.js` + `agendaView.js`)**
-   - Definizione tabella `agenda_items` in `schema.js` (`id`, `title`, `date`, `time`, `notes`, `done`, `updated_at`, `deleted_at`).
-   - Funzioni CRUD/query in `agendaStore.js`: `create_agenda_item`, `get_agenda_item`, `list_agenda_items_by_date`, `list_agenda_items_by_range`, `update_agenda_item`, `delete_agenda_item` (con soft-delete).
-   - Vista `renderAgendaView(container)` registrata nel router condiviso.
-2. **Sincronizzazione con Home Server (`src/db/sync.js`)**
-   - `getPendingChanges(sinceTimestamp)` → estrae i record modificati o soft-deleted dopo l'ultima sync.
-   - `applyRemoteChanges(payload)` → applica sul DB locale gli aggiornamenti remoti risolvendo i conflitti tramite `updated_at` e `deleted_at`.
-   - `syncWithHomeServer(serverUrl)` → coordina push/pull verso l'home server salvando il timestamp dell'ultima sincronizzazione riuscita.
-
+### Fase 5 — Espansione Suite: Modulo Agenda  e Bilancia 
+pagina con scritto WIP
 ---
 
 ### Fase 6 — Bilancia Redmi BLE e Misurazioni Corporee *(tutto riunito qui — da fare per ultimo)*
