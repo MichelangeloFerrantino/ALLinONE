@@ -1,64 +1,360 @@
-import { createTableCrud } from '../../db/db.js';
+import crypto from 'node:crypto';
+import { getDb } from '../../db/db.js';
 
-const sessionCrud = createTableCrud({
-  table: 'workout_sessions',
-  columns: ['date', 'workout_templates'],
-  jsonColumns: ['workout_templates'],
-});
+// ============================================================================
+// workout_sessions
+// ============================================================================
 
-const templateCrud = createTableCrud({
-  table: 'workout_templates',
-  columns: ['name', 'exercises'],
-  jsonColumns: ['exercises'],
-});
+/**
+ * Recupera una sessione di allenamento per ID.
+ * @param {string} id
+ */
+export function get_workout_session(id) {
+  const db = getDb();
+  const row = db
+    .prepare('SELECT id, date, workout_templates FROM workout_sessions WHERE id = ?')
+    .get(id);
 
-const exerciseLogCrud = createTableCrud({
-  table: 'exercise_logs',
-  columns: ['exercise_name', 'weight'],
-});
+  if (!row) return null;
 
-const bodyMeasurementCrud = createTableCrud({
-  table: 'body_measurements',
-  columns: [
-    'measured_at',
-    'date',
-    'weight_kg',
-    'body_fat_pct',
-    'muscle_mass_kg',
-    'water_pct',
-    'visceral_fat',
-    'source',
-  ],
-  hasUpdatedAt: true,
-  softDelete: true,
-});
+  return {
+    id: row.id,
+    date: row.date,
+    workout_templates: JSON.parse(row.workout_templates),
+  };
+}
 
-// --- workout_sessions ---
-export const get_workout_session = (id) => sessionCrud.get(id);
-export const create_workout_session = (input) => sessionCrud.create(input);
-export const update_workout_session = (id, updates) => sessionCrud.update(id, updates);
-export const delete_workout_session = (id) => sessionCrud.remove(id);
+/**
+ * Crea una nuova sessione di allenamento.
+ * @param {{ id?: string, date: string, workout_templates: object }} input
+ */
+export function create_workout_session(input) {
+  const db = getDb();
+  const id = input.id ?? crypto.randomUUID();
+  const workoutTemplatesJson = JSON.stringify(input.workout_templates);
 
-// --- workout_templates ---
-export const get_workout_template = (id) => templateCrud.get(id);
-export const create_workout_template = (input) => templateCrud.create(input);
-export const update_workout_template = (id, updates) => templateCrud.update(id, updates);
-export const delete_workout_template = (id) => templateCrud.remove(id);
+  db.prepare(
+    'INSERT INTO workout_sessions (id, date, workout_templates) VALUES (?, ?, ?)'
+  ).run(id, input.date, workoutTemplatesJson);
 
-// --- exercise_logs ---
-export const get_exercise_log = (id) => exerciseLogCrud.get(id);
-export const create_exercise_log = (input) => exerciseLogCrud.create(input);
-export const update_exercise_log = (id, updates) => exerciseLogCrud.update(id, updates);
-export const delete_exercise_log = (id) => exerciseLogCrud.remove(id);
+  return get_workout_session(id);
+}
 
-// --- body_measurements ---
-export const get_body_measurement = (id) => bodyMeasurementCrud.get(id);
+/**
+ * Aggiorna una sessione di allenamento esistente.
+ * @param {string} id
+ * @param {{ date?: string, workout_templates?: object }} updates
+ */
+export function update_workout_session(id, updates) {
+  const existing = get_workout_session(id);
+  if (!existing) return null;
 
-export const create_body_measurement = (input) => {
-  const measured_at = input.measured_at ?? new Date().toISOString();
-  const date = input.date ?? measured_at.slice(0, 10);
-  return bodyMeasurementCrud.create({ ...input, measured_at, date });
-};
+  const date = updates.date !== undefined ? updates.date : existing.date;
+  const workoutTemplates =
+    updates.workout_templates !== undefined
+      ? updates.workout_templates
+      : existing.workout_templates;
 
-export const update_body_measurement = (id, updates) => bodyMeasurementCrud.update(id, updates);
-export const delete_body_measurement = (id) => bodyMeasurementCrud.remove(id);
+  const db = getDb();
+  db.prepare(
+    'UPDATE workout_sessions SET date = ?, workout_templates = ? WHERE id = ?'
+  ).run(date, JSON.stringify(workoutTemplates), id);
+
+  return get_workout_session(id);
+}
+
+/**
+ * Elimina fisicamente una sessione di allenamento per ID.
+ * @param {string} id
+ * @returns {boolean}
+ */
+export function delete_workout_session(id) {
+  const db = getDb();
+  const result = db.prepare('DELETE FROM workout_sessions WHERE id = ?').run(id);
+  return result.changes > 0;
+}
+
+// ============================================================================
+// workout_templates
+// ============================================================================
+
+/**
+ * Recupera una scheda di allenamento per ID.
+ * @param {string} id
+ */
+export function get_workout_template(id) {
+  const db = getDb();
+  const row = db
+    .prepare('SELECT id, name, exercises FROM workout_templates WHERE id = ?')
+    .get(id);
+
+  if (!row) return null;
+
+  return {
+    id: row.id,
+    name: row.name,
+    exercises: JSON.parse(row.exercises),
+  };
+}
+
+/**
+ * Crea una nuova scheda di allenamento.
+ * @param {{ id?: string, name: string, exercises: Array<object> }} input
+ */
+export function create_workout_template(input) {
+  const db = getDb();
+  const id = input.id ?? crypto.randomUUID();
+  const exercisesJson = JSON.stringify(input.exercises);
+
+  db.prepare(
+    'INSERT INTO workout_templates (id, name, exercises) VALUES (?, ?, ?)'
+  ).run(id, input.name, exercisesJson);
+
+  return get_workout_template(id);
+}
+
+/**
+ * Aggiorna una scheda di allenamento esistente.
+ * @param {string} id
+ * @param {{ name?: string, exercises?: Array<object> }} updates
+ */
+export function update_workout_template(id, updates) {
+  const existing = get_workout_template(id);
+  if (!existing) return null;
+
+  const name = updates.name !== undefined ? updates.name : existing.name;
+  const exercises = updates.exercises !== undefined ? updates.exercises : existing.exercises;
+
+  const db = getDb();
+  db.prepare(
+    'UPDATE workout_templates SET name = ?, exercises = ? WHERE id = ?'
+  ).run(name, JSON.stringify(exercises), id);
+
+  return get_workout_template(id);
+}
+
+/**
+ * Elimina fisicamente una scheda di allenamento per ID.
+ * @param {string} id
+ * @returns {boolean}
+ */
+export function delete_workout_template(id) {
+  const db = getDb();
+  const result = db.prepare('DELETE FROM workout_templates WHERE id = ?').run(id);
+  return result.changes > 0;
+}
+
+// ============================================================================
+// exercise_logs
+// ============================================================================
+
+/**
+ * Recupera un esercizio salvato per ID.
+ * @param {string} id
+ */
+export function get_exercise_log(id) {
+  const db = getDb();
+  const row = db
+    .prepare('SELECT id, exercise_name, weight FROM exercise_logs WHERE id = ?')
+    .get(id);
+
+  if (!row) return null;
+
+  return {
+    id: row.id,
+    exercise_name: row.exercise_name,
+    weight: row.weight,
+  };
+}
+
+/**
+ * Crea un nuovo esercizio con peso salvato.
+ * @param {{ id?: string, exercise_name: string, weight: number }} input
+ */
+export function create_exercise_log(input) {
+  const db = getDb();
+  const id = input.id ?? crypto.randomUUID();
+
+  db.prepare(
+    'INSERT INTO exercise_logs (id, exercise_name, weight) VALUES (?, ?, ?)'
+  ).run(id, input.exercise_name, input.weight);
+
+  return get_exercise_log(id);
+}
+
+/**
+ * Aggiorna un esercizio salvato esistente.
+ * @param {string} id
+ * @param {{ exercise_name?: string, weight?: number }} updates
+ */
+export function update_exercise_log(id, updates) {
+  const existing = get_exercise_log(id);
+  if (!existing) return null;
+
+  const exerciseName =
+    updates.exercise_name !== undefined ? updates.exercise_name : existing.exercise_name;
+  const weight = updates.weight !== undefined ? updates.weight : existing.weight;
+
+  const db = getDb();
+  db.prepare(
+    'UPDATE exercise_logs SET exercise_name = ?, weight = ? WHERE id = ?'
+  ).run(exerciseName, weight, id);
+
+  return get_exercise_log(id);
+}
+
+/**
+ * Elimina fisicamente un esercizio salvato per ID.
+ * @param {string} id
+ * @returns {boolean}
+ */
+export function delete_exercise_log(id) {
+  const db = getDb();
+  const result = db.prepare('DELETE FROM exercise_logs WHERE id = ?').run(id);
+  return result.changes > 0;
+}
+
+// ============================================================================
+// body_measurements (con updated_at e soft-delete su deleted_at)
+// ============================================================================
+
+/**
+ * Recupera una misurazione corporea attiva (non soft-deleted) per ID.
+ * @param {string} id
+ */
+export function get_body_measurement(id) {
+  const db = getDb();
+  const row = db
+    .prepare(
+      `SELECT id, measured_at, date, weight_kg, body_fat_pct, muscle_mass_kg,
+              water_pct, visceral_fat, source, updated_at, deleted_at
+       FROM body_measurements
+       WHERE id = ? AND deleted_at IS NULL`
+    )
+    .get(id);
+
+  if (!row) return null;
+
+  return { ...row };
+}
+
+/**
+ * Crea una nuova misurazione corporea.
+ * Imposta automaticamente id, measured_at, date, updated_at e deleted_at se mancanti.
+ * @param {{
+ *   id?: string,
+ *   measured_at?: string,
+ *   date?: string,
+ *   weight_kg: number,
+ *   body_fat_pct?: number | null,
+ *   muscle_mass_kg?: number | null,
+ *   water_pct?: number | null,
+ *   visceral_fat?: number | null,
+ *   source: 'redmi_ble' | 'manual',
+ *   updated_at?: string,
+ *   deleted_at?: string | null
+ * }} input
+ */
+export function create_body_measurement(input) {
+  const db = getDb();
+  const id = input.id ?? crypto.randomUUID();
+  const now = new Date().toISOString();
+  const measuredAt = input.measured_at ?? now;
+  const date = input.date ?? measuredAt.slice(0, 10);
+  const updatedAt = input.updated_at ?? now;
+  const deletedAt = input.deleted_at ?? null;
+
+  db.prepare(
+    `INSERT INTO body_measurements (
+      id, measured_at, date, weight_kg, body_fat_pct, muscle_mass_kg,
+      water_pct, visceral_fat, source, updated_at, deleted_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(
+    id,
+    measuredAt,
+    date,
+    input.weight_kg,
+    input.body_fat_pct ?? null,
+    input.muscle_mass_kg ?? null,
+    input.water_pct ?? null,
+    input.visceral_fat ?? null,
+    input.source,
+    updatedAt,
+    deletedAt
+  );
+
+  return get_body_measurement(id);
+}
+
+/**
+ * Aggiorna una misurazione corporea attiva, aggiornando automaticamente `updated_at`.
+ * @param {string} id
+ * @param {{
+ *   measured_at?: string,
+ *   date?: string,
+ *   weight_kg?: number,
+ *   body_fat_pct?: number | null,
+ *   muscle_mass_kg?: number | null,
+ *   water_pct?: number | null,
+ *   visceral_fat?: number | null,
+ *   source?: 'redmi_ble' | 'manual'
+ * }} updates
+ */
+export function update_body_measurement(id, updates) {
+  const existing = get_body_measurement(id);
+  if (!existing) return null;
+
+  const measuredAt =
+    updates.measured_at !== undefined ? updates.measured_at : existing.measured_at;
+  const date = updates.date !== undefined ? updates.date : existing.date;
+  const weightKg = updates.weight_kg !== undefined ? updates.weight_kg : existing.weight_kg;
+  const bodyFatPct =
+    updates.body_fat_pct !== undefined ? updates.body_fat_pct : existing.body_fat_pct;
+  const muscleMassKg =
+    updates.muscle_mass_kg !== undefined ? updates.muscle_mass_kg : existing.muscle_mass_kg;
+  const waterPct = updates.water_pct !== undefined ? updates.water_pct : existing.water_pct;
+  const visceralFat =
+    updates.visceral_fat !== undefined ? updates.visceral_fat : existing.visceral_fat;
+  const source = updates.source !== undefined ? updates.source : existing.source;
+  const updatedAt = new Date().toISOString();
+
+  const db = getDb();
+  db.prepare(
+    `UPDATE body_measurements
+     SET measured_at = ?, date = ?, weight_kg = ?, body_fat_pct = ?,
+         muscle_mass_kg = ?, water_pct = ?, visceral_fat = ?, source = ?, updated_at = ?
+     WHERE id = ? AND deleted_at IS NULL`
+  ).run(
+    measuredAt,
+    date,
+    weightKg,
+    bodyFatPct,
+    muscleMassKg,
+    waterPct,
+    visceralFat,
+    source,
+    updatedAt,
+    id
+  );
+
+  return get_body_measurement(id);
+}
+
+/**
+ * Esegue il soft-delete di una misurazione corporea impostando `deleted_at` e `updated_at`.
+ * @param {string} id
+ * @returns {boolean}
+ */
+export function delete_body_measurement(id) {
+  const db = getDb();
+  const now = new Date().toISOString();
+  const result = db
+    .prepare(
+      `UPDATE body_measurements
+       SET deleted_at = ?, updated_at = ?
+       WHERE id = ? AND deleted_at IS NULL`
+    )
+    .run(now, now, id);
+
+  return result.changes > 0;
+}
