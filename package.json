@@ -1,0 +1,10 @@
+{
+  "name": "allinone",
+  "version": "0.1.0",
+  "description": "ALLinONE - Suite personale offline-first (palestra, bilancia BLE, agenda) con core Rust/WebAssembly",
+  "type": "module",
+  "scripts": {
+    "wasm:build": "cd wasm-core && wasm-pack build --target web --out-dir ../public/wasm",
+    "wasm:test": "cd wasm-core && cargo test"
+  }
+}

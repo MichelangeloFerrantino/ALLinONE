@@ -1,0 +1,11 @@
+[package]
+name = "wasm-core"
+version = "0.1.0"
+edition = "2021"
+description = "Core di calcolo e parsing binario (bilancia BLE, composizione corporea, allenamento) per ALLinONE"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+wasm-bindgen = "0.2"
