@@ -1,44 +1,40 @@
-import { get_workout_session } from './gymStore.js';
-
 /**
  * Calcola il volume totale di una sessione di allenamento.
- * Accetta sia un oggetto `workout_session` sia l'ID della sessione.
- * @param {object | string} sessionOrId
+ * Funzione pura: riceve l'oggetto `workout_session` e restituisce il volume complessivo.
+ * @param {object | null | undefined} session
  * @returns {number}
  */
-export function calculateSessionVolume(sessionOrId) {
-  const session =
-    typeof sessionOrId === 'string' ? get_workout_session(sessionOrId) : sessionOrId;
-  if (!session?.workout_templates?.exercises) return 0;
+export function calculateSessionVolume(session) {
+  const exercises = session?.workout_templates?.exercises;
+  if (!Array.isArray(exercises)) return 0;
 
   let totalVolume = 0;
-  session.workout_templates.exercises.forEach((exercise) => {
+  exercises.forEach((exercise) => {
     totalVolume +=
-      Number(exercise.set || 0) * Number(exercise.reps || 0) * Number(exercise.weight || 0);
+      Number(exercise?.set || 0) * Number(exercise?.reps || 0) * Number(exercise?.weight || 0);
   });
-  return totalVolume;
+  return Math.round(totalVolume * 100) / 100;
 }
 
 /**
  * Calcola il volume di uno specifico esercizio all'interno di una sessione.
- * Accetta sia un oggetto `workout_session` sia l'ID della sessione.
- * @param {object | string} sessionOrId
+ * Funzione pura: riceve l'oggetto `workout_session` e l'ID dell'esercizio.
+ * @param {object | null | undefined} session
  * @param {string} exerciseId
  * @returns {number}
  */
-export function calculateExerciseVolume(sessionOrId, exerciseId) {
-  const session =
-    typeof sessionOrId === 'string' ? get_workout_session(sessionOrId) : sessionOrId;
-  if (!session?.workout_templates?.exercises || !exerciseId) return 0;
+export function calculateExerciseVolume(session, exerciseId) {
+  const exercises = session?.workout_templates?.exercises;
+  if (!Array.isArray(exercises) || !exerciseId) return 0;
 
   let totalVolume = 0;
-  session.workout_templates.exercises.forEach((exercise) => {
-    if (exercise.id_execise === exerciseId || exercise.id === exerciseId) {
+  exercises.forEach((exercise) => {
+    if (exercise?.id_execise === exerciseId || exercise?.id === exerciseId) {
       totalVolume +=
-        Number(exercise.set || 0) * Number(exercise.reps || 0) * Number(exercise.weight || 0);
+        Number(exercise?.set || 0) * Number(exercise?.reps || 0) * Number(exercise?.weight || 0);
     }
   });
-  return totalVolume;
+  return Math.round(totalVolume * 100) / 100;
 }
 
 /**
