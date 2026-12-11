@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ALLinONE — Palestra & Suite Personale</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <header class="topbar">
+      <div class="topbar-brand">
+        <span class="brand-badge">⚡</span>
+        <div>
+          <h1 id="topbar-title" class="topbar-title">ALLinONE</h1>
+          <p id="topbar-subtitle" class="topbar-subtitle">Offline-First Personal Suite</p>
+        </div>
+      </div>
+      <div id="topbar-actions" class="topbar-actions"></div>
+    </header>
+
+    <main id="main-content" class="main-content" role="main"></main>
+
+    <nav class="bottom-nav" aria-label="Navigazione principale">
+      <button type="button" class="nav-btn is-active" data-route="/gym" aria-label="Palestra">
+        <span class="nav-emoji" aria-hidden="true">🏋️</span>
+        <span class="nav-label">Palestra</span>
+      </button>
+      <button type="button" class="nav-btn" data-route="/agenda" aria-label="Agenda">
+        <span class="nav-emoji" aria-hidden="true">📅</span>
+        <span class="nav-label">Agenda</span>
+      </button>
+      <button type="button" class="nav-btn" data-route="/backup" aria-label="Backup">
+        <span class="nav-emoji" aria-hidden="true">💾</span>
+        <span class="nav-label">Backup</span>
+      </button>
+      <button type="button" class="nav-btn" data-route="/scale" aria-label="Bilancia">
+        <span class="nav-emoji" aria-hidden="true">⚖️</span>
+        <span class="nav-label">Bilancia</span>
+      </button>
+    </nav>
+  </div>
+
+  <div id="modal-root" class="modal-root" aria-live="polite"></div>
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+
+  <script type="module" src="../src/main.js"></script>
+</body>
+</html>
